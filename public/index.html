@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OuiMyCoress</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<!-- ====== AUTH SCREEN ====== -->
+<div id="auth-screen">
+  <div class="auth-bg">
+    <div class="auth-blob b1"></div>
+    <div class="auth-blob b2"></div>
+    <div class="auth-blob b3"></div>
+  </div>
+
+  <div class="auth-container">
+    <div class="auth-logo">
+      <span class="logo-icon">◈</span>
+      <span class="logo-text">OuiMyCoress</span>
+    </div>
+    <p class="auth-tagline">Connecte. Partage. Vis.</p>
+
+    <!-- LOGIN -->
+    <div id="login-form" class="auth-card">
+      <h2>Connexion</h2>
+      <div class="input-group">
+        <input type="email" id="login-email" placeholder="Adresse email" autocomplete="email">
+      </div>
+      <div class="input-group">
+        <input type="password" id="login-password" placeholder="Mot de passe (6 chiffres)" maxlength="6" inputmode="numeric" pattern="\d{6}">
+      </div>
+      <button id="login-btn" class="btn-primary" data-label="Se connecter" onclick="handleLogin()">Se connecter</button>
+      <div class="auth-links">
+        <span onclick="showRegisterForm()">Créer un compte</span>
+        <span onclick="showRecoveryForm()">Mot de passe oublié ?</span>
+      </div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="register-form" class="auth-card" style="display:none">
+      <h2>Inscription</h2>
+      <div class="input-group">
+        <input type="text" id="reg-username" placeholder="Nom d'utilisateur">
+      </div>
+      <div class="input-group">
+        <input type="email" id="reg-email" placeholder="Adresse email" autocomplete="email">
+      </div>
+      <div class="input-group">
+        <input type="password" id="reg-password" placeholder="Mot de passe (6 chiffres)" maxlength="6" inputmode="numeric" pattern="\d{6}">
+      </div>
+      <button id="register-btn" class="btn-primary" data-label="S'inscrire" onclick="handleRegister()">S'inscrire</button>
+      <div class="auth-links">
+        <span onclick="showLoginForm()">← Retour à la connexion</span>
+      </div>
+    </div>
+
+    <!-- RECOVERY -->
+    <div id="recovery-form" class="auth-card" style="display:none">
+      <h2>Récupérer mon compte</h2>
+      <div class="input-group">
+        <input type="email" id="rec-email" placeholder="Votre adresse email">
+      </div>
+      <button class="btn-primary" onclick="handleSendCode()">Envoyer le code</button>
+
+      <div id="recovery-step2" style="display:none;margin-top:20px;">
+        <div class="divider"><span>Code reçu</span></div>
+        <div class="input-group">
+          <input type="text" id="rec-code" placeholder="Code reçu par email" maxlength="8">
+        </div>
+        <div class="input-group">
+          <input type="password" id="rec-newpass" placeholder="Nouveau mot de passe (6 chiffres)" maxlength="6" inputmode="numeric">
+        </div>
+        <button class="btn-primary" onclick="handleVerifyCode()">Réinitialiser</button>
+      </div>
+      <div class="auth-links">
+        <span onclick="showLoginForm()">← Retour</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== APP SCREEN ====== -->
+<div id="app-screen" style="display:none">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <span class="topbar-logo"><span class="logo-icon">◈</span> OuiMyCoress</span>
+    <div class="topbar-actions">
+      <button class="icon-btn" onclick="AuthManager.logout()" title="Déconnexion">⏻</button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- FEED TAB -->
+    <div id="tab-feed" class="tab-content">
+      <div class="feed-header">
+        <h2>Publications</h2>
+        <button class="btn-fab" onclick="openUploadModal()">＋ Publier</button>
+      </div>
+      <div id="feed-posts" class="posts-container"></div>
+    </div>
+
+    <!-- CHAT TAB -->
+    <div id="tab-chat" class="tab-content">
+      <!-- Liste conversations -->
+      <div id="conv-list-panel" class="chat-list-panel">
+        <div class="section-header">
+          <h2>Messagerie</h2>
+        </div>
+        <div class="search-bar">
+          <input type="text" id="user-search-input" placeholder="Rechercher un utilisateur...">
+        </div>
+        <div id="search-results" class="search-results"></div>
+        <div class="divider"><span>Mes conversations</span></div>
+        <div id="conversations-list" class="conversations-list"></div>
+      </div>
+
+      <!-- Panel conversation -->
+      <div id="chat-panel" class="chat-panel" style="display:none">
+        <div class="chat-header">
+          <button class="icon-btn" onclick="ChatManager.backToList()">←</button>
+          <span id="chat-partner-name" class="chat-partner-name"></span>
+        </div>
+        <div id="messages-container" class="messages-container"></div>
+        <div class="message-input-bar">
+          <input type="text" id="message-input" placeholder="Votre message..." onkeydown="ChatManager.handleKeydown(event)">
+          <button class="send-btn" onclick="ChatManager.sendMessage()">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTIFICATIONS TAB -->
+    <div id="tab-notifications" class="tab-content">
+      <div class="section-header">
+        <h2>Notifications</h2>
+      </div>
+      <div id="notifications-list" class="notifications-list"></div>
+    </div>
+
+    <!-- PROFILE TAB -->
+    <div id="tab-profile" class="tab-content">
+      <div class="profile-hero">
+        <div class="avatar-wrapper">
+          <img id="profile-avatar" src="" alt="Avatar" class="profile-avatar-img">
+          <label class="avatar-edit-btn" title="Changer la photo">
+            <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="ProfileManager.uploadAvatar()">
+            📷
+          </label>
+        </div>
+        <h2 id="profile-username"></h2>
+        <span id="profile-email"></span>
+      </div>
+
+      <div class="profile-section">
+        <h3>Modifier le profil</h3>
+        <div class="input-group">
+          <input type="text" id="edit-username" placeholder="Nouveau nom">
+        </div>
+        <button id="save-avatar-btn" class="btn-primary" onclick="ProfileManager.updateUsername()">Enregistrer</button>
+      </div>
+
+      <div class="profile-section">
+        <h3>Photos de profil précédentes</h3>
+        <div id="prev-photos" class="prev-photos-grid"></div>
+      </div>
+
+      <div class="profile-section">
+        <h3>Mes publications</h3>
+        <div id="my-posts-grid" class="posts-grid"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="feed" onclick="switchTab('feed')">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Accueil</span>
+    </button>
+    <button class="nav-btn" data-tab="chat" onclick="switchTab('chat')">
+      <span class="nav-icon">💬</span>
+      <span class="nav-label">Messages</span>
+    </button>
+    <button class="nav-btn" data-tab="notifications" onclick="switchTab('notifications')">
+      <span class="nav-icon">🔔</span>
+      <span id="notif-badge" class="notif-badge" style="display:none"></span>
+      <span class="nav-label">Notifs</span>
+    </button>
+    <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
+      <span class="nav-icon">👤</span>
+      <span class="nav-label">Profil</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ====== UPLOAD MODAL ====== -->
+<div id="upload-modal" class="modal-overlay" style="display:none" onclick="e => e.target === this && closeUploadModal()">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Nouvelle publication</h3>
+      <button class="icon-btn" onclick="closeUploadModal()">✕</button>
+    </div>
+
+    <div class="post-type-toggle">
+      <label class="type-option">
+        <input type="radio" name="post-type" id="post-type-media" value="media" checked>
+        <span>📎 Fichier</span>
+      </label>
+      <label class="type-option">
+        <input type="radio" name="post-type" id="post-type-text" value="text">
+        <span>✍️ Texte</span>
+      </label>
+    </div>
+
+    <div id="dropzone" class="dropzone">
+      <div class="dropzone-inner">
+        <span class="drop-icon">📁</span>
+        <p>Glissez un fichier ici ou cliquez pour choisir</p>
+        <small>Photos · Vidéos · Musiques</small>
+      </div>
+      <input type="file" id="file-input" accept="image/*,video/*,audio/*" style="display:none">
+    </div>
+
+    <div id="file-preview"></div>
+
+    <div class="input-group">
+      <textarea id="post-caption" placeholder="Ajoutez une description..." rows="3"></textarea>
+    </div>
+
+    <button id="publish-btn" class="btn-primary" onclick="UploadManager.publish()">Publier</button>
+  </div>
+</div>
+
+<!-- MEDIA LIGHTBOX -->
+<div id="media-modal" class="modal-overlay" style="display:none" onclick="document.getElementById('media-modal').style.display='none'">
+  <div id="media-modal-content"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast-container" class="toast-container"></div>
+
+<!-- Scripts -->
+<script src="firebase.js"></script>
+<script src="auth.js"></script>
+<script src="friends.js"></script>
+<script src="notifications.js"></script>
+<script src="feed.js"></script>
+<script src="upload.js"></script>
+<script src="chat.js"></script>
+<script src="profile.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
